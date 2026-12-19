@@ -1,0 +1,39 @@
+# AI-assisted development process
+
+**Tool:** Claude Code (CLI/IDE agent) used as a pair programmer, driven from the assignment PDF.
+
+## Where and how AI was used
+| Area | How |
+|---|---|
+| Requirements | Fed the PDF in; AI extracted the checklist (CRUD, search, multi-criteria filter, validation, persistence, tests, docs, scale answer) and flagged that the PDF **requires Java** for the application. |
+| Architecture & data model | Discussed options, then AI scaffolded Spring Boot + Flyway + JPA, UUID ids, skills as a child table, unique email index, optimistic-lock `version`. |
+| Implementation | AI wrote the backend (entity, DTO records, `Specification`-based search, service, controller, RFC 7807 error handler, request-id logging), the React UI and the docs. |
+| Tests | AI generated unit and integration tests from a list of behaviours I asked for (each filter, 409s, bad params, wildcard escaping, SQL-injection attempt). |
+| Debugging | AI diagnosed build/test failures from the actual error output (below). |
+
+## How the output was validated
+* Everything was **compiled and run**, not just read: `mvn test` (36 tests) against a real PostgreSQL, `npm test` (6), `vite build`.
+* The API was exercised with `curl` against the running app + a seeded database; the UI was served and proxied to the API.
+* Tests assert behaviour I could reason about independently (e.g. ALL vs ANY skills on a 4-row dataset where I can count the answer by hand).
+* Used real PostgreSQL rather than H2 so migrations, constraints, `LIKE … ESCAPE` and indexes are actually exercised.
+
+## What was changed / corrected after the first AI draft
+* **Test compile errors**: a helper named `post` clashed with the static MockMvc import, and `repository.delete(any())` was ambiguous between
+  `delete(T)` and `delete(Specification)` → renamed / typed the matcher.
+* **Integration-test database**: first attempt (Testcontainers 1.20) could not talk to the installed Docker Engine 29. A second attempt (embedded
+  PostgreSQL binary) failed on Apple-silicon. Final fix: keep Testcontainers (the more standard choice) and bump it to 1.21.4, which supports the newer Docker API.
+* **Ports**: 8080 and 8081 were already taken on the dev machine, so the default port was moved to 8090.
+* Added behaviours the first draft did not have: stable pagination tie-breaker, sort whitelist, escaping of LIKE wildcards,
+  race-safe duplicate-email handling, never logging PII.
+
+## Where I chose not to follow an AI suggestion (and why)
+* **Node.js backend** – the user suggested it; rejected because the assignment explicitly requires Java.
+* **H2 for tests** – quicker and common, but it would not run the PostgreSQL-specific migration (`pg_trgm`, GIN indexes) or match PG semantics.
+* **Elasticsearch / Redis / Kafka now** – suggested for "scalability"; over-engineering for this size. Documented as the evolution path instead.
+* **Auth (Spring Security/JWT), soft delete, CV upload** – left out on purpose to keep the scope to the brief; listed as known limitations.
+* **Spring Data REST / Lombok** – would shorten the code but hide the API contract and add magic that is harder to explain in an interview.
+
+## Honest notes
+* AI wrote most of the code; I am responsible for being able to explain every part of it. Before submission, re-read
+  `CandidateSpecifications`, `CandidateService` and `ApiExceptionHandler` until you can walk through them without the AI.
+* Edit this file so it reflects your own experience/choices — evaluators ask about *your* process.
