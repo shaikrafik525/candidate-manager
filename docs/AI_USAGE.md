@@ -12,7 +12,7 @@
 | Debugging | AI diagnosed build/test failures from the actual error output (below). |
 
 ## How the output was validated
-* Everything was **compiled and run**, not just read: `mvn test` (36 tests) against a real PostgreSQL, `npm test` (6), `vite build`.
+* Everything was **compiled and run**, not just read: `mvn test` (37 tests) against a real PostgreSQL, `npm test` (6), `vite build`.
 * The API was exercised with `curl` against the running app + a seeded database; the UI was served and proxied to the API.
 * Tests assert behaviour I could reason about independently (e.g. ALL vs ANY skills on a 4-row dataset where I can count the answer by hand).
 * Used real PostgreSQL rather than H2 so migrations, constraints, `LIKE … ESCAPE` and indexes are actually exercised.
