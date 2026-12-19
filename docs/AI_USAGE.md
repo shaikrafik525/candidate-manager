@@ -26,6 +26,13 @@
 * Added behaviours the first draft did not have: stable pagination tie-breaker, sort whitelist, escaping of LIKE wildcards,
   race-safe duplicate-email handling, never logging PII.
 
+* **Restructure for readability**: the first draft grouped code by feature in two packages; on review it was reorganised into the standard
+  layers (controller/service/repository/model/dto/mapper/…), long methods were split into small named ones, and the frontend was split into
+  `api`, `hooks`, `utils`, `constants`, `components`, `pages` with plain, descriptive names.
+* **End-to-end tests** (Playwright) were added after the first version. They immediately found a CORS 403 when the UI was opened via
+  `127.0.0.1` (fixed in the Vite proxy and the backend default origins) — something unit tests could not see. My first e2e assertions also
+  used non-retrying `resolves` checks, which were flaky; they were replaced with `expect.poll`.
+
 ## Where I chose not to follow an AI suggestion (and why)
 * **Node.js backend** – the user suggested it; rejected because the assignment explicitly requires Java.
 * **H2 for tests** – quicker and common, but it would not run the PostgreSQL-specific migration (`pg_trgm`, GIN indexes) or match PG semantics.

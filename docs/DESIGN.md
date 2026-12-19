@@ -14,9 +14,15 @@ correctness first, with the seams needed to scale (see the last section).
 | React + Vite | Fast dev loop; Vite proxies `/api` so there is no CORS in dev (CORS is still configured for deployments). |
 
 ## Architecture
-Simple layering inside one feature package: `Controller` (HTTP, validation) → `Service` (rules, transactions) →
-`Repository` (persistence). The entity is never exposed: requests/responses are `record` DTOs, so the API can evolve
-independently of the table layout. `common/` holds cross-cutting code (error handling, paging, request-id logging, CORS).
+Classic layers, one package each: `controller` (HTTP + validation) → `service` (rules, transactions) → `repository`
+(persistence) with `specification` building the dynamic search query. The entity (`model`) is never exposed: requests and
+responses are `record` DTOs (`dto`) converted by `mapper`, so the API can evolve independently of the table layout.
+`exception` has the domain exceptions and the single `GlobalExceptionHandler`; `config` has CORS and the request-logging
+filter; `util` has small helpers (text normalising, paging rules).
+
+Frontend: `api/` (HTTP calls), `hooks/` (state and behaviour such as `useCandidateSearch`, `useDebounce`),
+`utils/` (pure functions: query building, form validation/mapping, formatting), `constants/`, `components/` (`common` = reusable,
+`candidates` = feature UI) and `pages/` (screen that wires them together). Pure logic lives outside components so it is easy to unit-test.
 
 ## Data model
 `candidates` (UUID pk) 1—N `candidate_skills(candidate_id, skill)`.
@@ -65,7 +71,10 @@ SLF4J; each request gets an 8-char id (MDC → every log line, `X-Request-Id` re
 * **Integration** (`@SpringBootTest` + MockMvc + real PostgreSQL in Testcontainers, Flyway migrations included): full CRUD,
   validation errors, 409s, search tokens, each filter, ALL vs ANY skills, date range, sorting/paging, bad parameters, SQL-injection attempt.
   Using real PostgreSQL (not H2) means the migrations, constraints, `LIKE ... ESCAPE` and indexes are what is really tested.
-* **Frontend** (Vitest + Testing Library): query building, client validation, server field-error display.
+* **Frontend unit** (Vitest + Testing Library): query building, form validation/mapping, debounce hook, form behaviour incl. server field errors.
+* **End-to-end** (Playwright, real browser → UI → API → PostgreSQL): the user journeys listed in the README. Each test creates its own
+  tagged data and cleans it up, so tests run in parallel and never touch other data. (This layer found a real bug during development:
+  the API rejected requests that came through the dev proxy with a 127.0.0.1 origin.)
 
 ## Evolving for a much larger system
 Done in order of "cheapest, highest payoff first":
