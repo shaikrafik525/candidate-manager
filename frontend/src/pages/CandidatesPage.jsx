@@ -6,15 +6,19 @@ import CandidateTable from '../components/candidates/CandidateTable.jsx';
 import DeleteCandidateDialog from '../components/candidates/DeleteCandidateDialog.jsx';
 import FilterPanel from '../components/candidates/FilterPanel.jsx';
 import SearchBar from '../components/candidates/SearchBar.jsx';
+import StatusSummary from '../components/candidates/StatusSummary.jsx';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';
 import Pagination from '../components/common/Pagination.jsx';
+import Icon from '../components/common/Icon.jsx';
 import Toast from '../components/common/Toast.jsx';
 import { useCandidateSearch } from '../hooks/useCandidateSearch.js';
+import { useCandidateStats } from '../hooks/useCandidateStats.js';
 import { useToast } from '../hooks/useToast.js';
 import { countActiveFilters } from '../utils/searchQuery.js';
 
 export default function CandidatesPage() {
   const search = useCandidateSearch();
+  const stats = useCandidateStats(search.refreshKey);
   const { toast, showToast } = useToast();
 
   // which dialog is open: { type: 'create' | 'edit' | 'view' | 'delete', candidate? }
@@ -51,16 +55,33 @@ export default function CandidatesPage() {
   }
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div>
-          <h1>Candidate Manager</h1>
-          <p className="muted">
-            {result.totalElements} candidate{result.totalElements === 1 ? '' : 's'}
-          </p>
+    <div className="page">
+      <header className="hero">
+        <div className="hero-inner">
+          <div className="brand">
+            <span className="brand-mark"><Icon name="users" size={24} /></span>
+            <div>
+              <h1>Candidate Manager</h1>
+              <p>Find, track and manage your talent pipeline</p>
+            </div>
+          </div>
+          <button className="btn light" onClick={() => setDialog({ type: 'create' })}>
+            <Icon name="plus" size={18} /> Add candidate
+          </button>
         </div>
-        <button className="btn primary" onClick={() => setDialog({ type: 'create' })}>＋ Add candidate</button>
       </header>
+
+      <div className="app">
+        <StatusSummary
+          stats={stats}
+          selectedStatuses={filters.statuses}
+          onToggleStatus={(status) => search.updateFilters({
+            ...filters,
+            statuses: filters.statuses.includes(status)
+              ? filters.statuses.filter((s) => s !== status)
+              : [...filters.statuses, status],
+          })}
+        />
 
       <div className="layout">
         <FilterPanel
@@ -78,8 +99,10 @@ export default function CandidatesPage() {
           <ErrorBanner message={search.errorMessage} onRetry={search.reload} />
 
           <div className={`card results ${search.isLoading ? 'loading' : ''}`}>
+            <div className="progress" />
             {isEmpty ? (
               <div className="empty">
+                <span className="empty-icon"><Icon name="inbox" size={32} /></span>
                 <p>No candidates found.</p>
                 {hasSearchOrFilters && <button className="btn" onClick={search.resetAll}>Reset search &amp; filters</button>}
               </div>
@@ -103,6 +126,8 @@ export default function CandidatesPage() {
             />
           </div>
         </main>
+      </div>
+
       </div>
 
       {(dialog?.type === 'create' || dialog?.type === 'edit') && (

@@ -13,6 +13,21 @@ docs/      DESIGN.md, AI_USAGE.md      scripts/  seed.sh (sample data)
 docker-compose.yml  (db + api + ui + pgAdmin)   pgadmin/  (pre-registered DB connection)
 ```
 
+## Assignment checklist
+| Requirement (from the PDF) | Where it is |
+|---|---|
+| Java application | `backend/` — Java 21, Spring Boot |
+| Create / view / update / delete | `POST/GET/PUT/DELETE /api/v1/candidates`, UI forms and dialogs |
+| Search | `q` parameter + search box |
+| Filter by multiple criteria | 9 combinable filters (status, skills all/any, location, company, experience range, salary cap, date range) |
+| Invalid input and errors | Bean validation, RFC 7807 errors, UI field messages ([docs/DESIGN.md](docs/DESIGN.md)) |
+| Persist data | PostgreSQL + Flyway migrations, Docker volume |
+| Automated tests | 39 backend, 16 frontend, 23 end-to-end |
+| Instructions to run | this file |
+| Technical / design document | [docs/DESIGN.md](docs/DESIGN.md) (incl. how to scale) |
+| AI usage document | [docs/AI_USAGE.md](docs/AI_USAGE.md) |
+| Git | repository in this folder |
+
 ## Quick start (only Docker required)
 ```bash
 docker compose up -d --build                    # PostgreSQL + API + UI (first build takes a few minutes)
@@ -52,16 +67,16 @@ To use your own PostgreSQL instead, set `DB_URL`, `DB_USER`, `DB_PASSWORD`
 
 ## Tests
 ```bash
-cd backend  && mvn test              # 37 tests: unit + API integration (real PostgreSQL via Testcontainers, needs Docker)
+cd backend  && mvn test              # 39 tests: unit + API integration (real PostgreSQL via Testcontainers, needs Docker)
 cd frontend && npm test              # 16 unit/component tests (Vitest + Testing Library)
 cd frontend && npx playwright install chromium   # once
-cd frontend && npm run test:e2e      # 21 end-to-end tests: real browser -> UI -> API -> PostgreSQL
+cd frontend && npm run test:e2e      # 23 end-to-end tests: real browser -> UI -> API -> PostgreSQL
 ```
 The e2e run needs the database (`docker compose up -d postgres`). It starts the backend and the UI itself if they are not already
 running (or test the Docker stack: `E2E_BASE_URL=http://localhost:8085 npm run test:e2e`). Every test creates its own
 uniquely-tagged candidates and deletes them afterwards, so your data is left alone.
 It covers create / view / edit / delete, validation and duplicate-email errors, concurrent-edit conflict, search,
-every filter, sorting, paging, the empty state and a backend-down error with retry.
+every filter, sorting, paging, the pipeline overview cards, the empty state and a backend-down error with retry.
 
 ## API (base `/api/v1/candidates`)
 
@@ -70,6 +85,7 @@ every filter, sorting, paging, the empty state and a backend-down error with ret
 | POST | `/` | Create | 201 + `Location` |
 | GET | `/{id}` | View one | 200 |
 | GET | `/` | Search + filter + sort + page | 200 |
+| GET | `/stats` | Total and per-status counts (feeds the pipeline overview cards) | 200 |
 | PUT | `/{id}` | Update (full replace) | 200 |
 | DELETE | `/{id}` | Delete | 204 |
 

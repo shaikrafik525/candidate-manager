@@ -4,6 +4,7 @@ import com.example.candidates.dto.CandidateFilter;
 import com.example.candidates.dto.CandidateRequest;
 import com.example.candidates.mapper.CandidateMapper;
 import com.example.candidates.dto.CandidateResponse;
+import com.example.candidates.dto.CandidateStatsResponse;
 import com.example.candidates.exception.CandidateNotFoundException;
 import com.example.candidates.exception.DuplicateEmailException;
 import com.example.candidates.exception.InvalidRequestException;
@@ -11,6 +12,7 @@ import com.example.candidates.exception.StaleVersionException;
 import com.example.candidates.model.Candidate;
 import com.example.candidates.model.CandidateStatus;
 import com.example.candidates.repository.CandidateRepository;
+import com.example.candidates.repository.StatusCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -116,5 +118,24 @@ class CandidateServiceTest {
         CandidateFilter f = new CandidateFilter(null, null, null, null, null, null, null, null, null,
                 LocalDate.of(2025, 2, 1), LocalDate.of(2025, 1, 1));
         assertThatThrownBy(() -> service.search(f, Pageable.unpaged())).isInstanceOf(InvalidRequestException.class);
+    }
+
+    @Test
+    void statsCountsEveryStatusIncludingEmptyOnes() {
+        when(repository.countByStatus()).thenReturn(List.of(count(CandidateStatus.NEW, 3), count(CandidateStatus.HIRED, 1)));
+
+        CandidateStatsResponse stats = service.getStats();
+
+        assertThat(stats.total()).isEqualTo(4);
+        assertThat(stats.byStatus()).hasSize(CandidateStatus.values().length);
+        assertThat(stats.byStatus().get(CandidateStatus.NEW)).isEqualTo(3);
+        assertThat(stats.byStatus().get(CandidateStatus.OFFER)).isZero();
+    }
+
+    private static StatusCount count(CandidateStatus status, long total) {
+        return new StatusCount() {
+            public CandidateStatus getStatus() { return status; }
+            public long getTotal() { return total; }
+        };
     }
 }

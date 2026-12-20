@@ -84,6 +84,6 @@ export function useCandidateSearch() {
     filters, updateFilters, clearFilters, resetAll,
     page, setPage, pageSize, changePageSize,
     sort, toggleSort,
-    result, isLoading, errorMessage, reload,
+    result, isLoading, errorMessage, reload, refreshKey: reloadCounter,
   };
 }

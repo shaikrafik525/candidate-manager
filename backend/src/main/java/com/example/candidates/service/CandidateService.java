@@ -3,13 +3,16 @@ package com.example.candidates.service;
 import com.example.candidates.dto.CandidateFilter;
 import com.example.candidates.dto.CandidateRequest;
 import com.example.candidates.dto.CandidateResponse;
+import com.example.candidates.dto.CandidateStatsResponse;
 import com.example.candidates.exception.CandidateNotFoundException;
 import com.example.candidates.exception.DuplicateEmailException;
 import com.example.candidates.exception.InvalidRequestException;
 import com.example.candidates.exception.StaleVersionException;
 import com.example.candidates.mapper.CandidateMapper;
 import com.example.candidates.model.Candidate;
+import com.example.candidates.model.CandidateStatus;
 import com.example.candidates.repository.CandidateRepository;
+import com.example.candidates.repository.StatusCount;
 import com.example.candidates.specification.CandidateSpecifications;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +22,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.UUID;
 
 import static com.example.candidates.util.TextNormalizer.normalizeEmail;
@@ -62,6 +67,20 @@ public class CandidateService {
         return repository
                 .findAll(CandidateSpecifications.matching(filter), pageable)
                 .map(mapper::toResponse);
+    }
+
+    /** Candidates per status; every status is present in the result, with 0 when nobody has it. */
+    public CandidateStatsResponse getStats() {
+        Map<CandidateStatus, Long> byStatus = new EnumMap<>(CandidateStatus.class);
+        for (CandidateStatus status : CandidateStatus.values()) {
+            byStatus.put(status, 0L);
+        }
+        long total = 0;
+        for (StatusCount row : repository.countByStatus()) {
+            byStatus.put(row.getStatus(), row.getTotal());
+            total += row.getTotal();
+        }
+        return new CandidateStatsResponse(total, byStatus);
     }
 
     @Transactional

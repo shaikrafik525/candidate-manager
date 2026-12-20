@@ -10,7 +10,8 @@ correctness first, with the seams needed to scale (see the last section).
 | Java 21, Spring Boot 3 | Required language; mature web/validation/JPA ecosystem, minimal boilerplate. |
 | PostgreSQL | Relational data with unique constraints, rich indexing (GIN/trigram), strong ecosystem; also what we would use at scale. |
 | Flyway | Schema is versioned code. Hibernate runs with `ddl-auto=validate`, so a drift between entities and schema fails at startup. |
-| Spring Data JPA + Specifications | Type-safe dynamic filtering (`q` + 10 optional criteria) without string-built SQL. |
+| Spring Data JPA + Specifications | Type-safe dynamic filtering (`q` + 9 optional filters) without string-built SQL. |
+| Docker Compose | One command (`docker compose up -d --build`) runs PostgreSQL, API, UI (nginx) and pgAdmin, so the app runs the same on any machine; data lives in a named volume. |
 | React + Vite | Fast dev loop; Vite proxies `/api` so there is no CORS in dev (CORS is still configured for deployments). |
 
 ## Architecture
@@ -36,6 +37,7 @@ Frontend: `api/` (HTTP calls), `hooks/` (state and behaviour such as `useCandida
 ## API design
 Versioned REST (`/api/v1`), nouns + HTTP verbs, correct status codes (201+`Location`, 204, 400/404/409), a stable paging
 envelope (`content,page,size,totalElements,totalPages`) rather than leaking Spring's `Page` JSON, and OpenAPI docs via springdoc.
+`GET /candidates/stats` returns the total and per-status counts for the UI's pipeline overview (one `GROUP BY` query).
 `PUT` is a full replace; it accepts the `version` the client last saw — a stale value returns **409** instead of silently
 overwriting someone else's edit (lost-update protection; the UI sends it automatically).
 

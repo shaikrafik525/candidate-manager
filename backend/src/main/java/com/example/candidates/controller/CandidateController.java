@@ -3,6 +3,7 @@ package com.example.candidates.controller;
 import com.example.candidates.dto.CandidateFilter;
 import com.example.candidates.dto.CandidateRequest;
 import com.example.candidates.dto.CandidateResponse;
+import com.example.candidates.dto.CandidateStatsResponse;
 import com.example.candidates.dto.PageResponse;
 import com.example.candidates.service.CandidateService;
 import com.example.candidates.util.PageRequestFactory;
@@ -54,6 +55,12 @@ public class CandidateController {
                                                   @RequestParam(required = false) Integer size,
                                                   @RequestParam(required = false) String sort) {
         return PageResponse.of(service.search(filter, pageRequests.of(page, size, sort)));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Number of candidates in total and per status")
+    public CandidateStatsResponse stats() {
+        return service.getStats();
     }
 
     @PutMapping("/{id}")

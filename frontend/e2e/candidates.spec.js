@@ -297,6 +297,37 @@ test.describe('sorting and paging', () => {
   });
 });
 
+test.describe('pipeline overview', () => {
+  const stageCard = (page, name) => page.getByRole('region', { name: 'Pipeline overview' }).getByRole('button', { name });
+  const countIn = async (card) => Number((await card.locator('strong').textContent()).trim());
+
+  test('stage counts update after adding and deleting a candidate', async ({ page, createCandidate, tag }) => {
+    const card = stageCard(page, /^\d+\s*Hired$/);
+    const before = await countIn(card);
+
+    await createCandidate('Hanna', { status: 'HIRED' });
+    await page.reload();
+    await expect.poll(() => countIn(card)).toBe(before + 1);
+
+    await candidatesPage.search(tag);
+    await candidatesPage.clickDelete(`Hanna ${tag}`);
+    await candidatesPage.dialog.getByRole('button', { name: 'Delete' }).click();
+    await expect.poll(() => countIn(card)).toBe(before);
+  });
+
+  test('clicking a stage card filters the list by that status', async ({ page, tag, createCandidate }) => {
+    await createCandidate('Ivy', { status: 'OFFER' });
+    await createCandidate('Jon', { status: 'NEW' });
+    await candidatesPage.search(tag);
+    await expect(candidatesPage.rows).toHaveCount(2);
+
+    await stageCard(page, /Offer$/).click();
+    await expect(candidatesPage.rows).toHaveCount(1);
+    await expect(candidatesPage.row(`Ivy ${tag}`)).toBeVisible();
+    await expect(candidatesPage.statusChip('Offer')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('errors', () => {
   test('tells the user when the server cannot be reached and recovers on retry', async ({ page }) => {
     await page.route('**/api/v1/candidates?*', (route) => route.abort());

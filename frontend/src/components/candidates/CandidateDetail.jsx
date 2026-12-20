@@ -1,4 +1,5 @@
-import { formatDateTime, formatNumber, formatStatus } from '../../utils/formatters.js';
+import { formatDateTime, formatExperience, formatNumber, formatStatus } from '../../utils/formatters.js';
+import Avatar from '../common/Avatar.jsx';
 import Modal from '../common/Modal.jsx';
 
 function DetailRow({ label, children }) {
@@ -15,7 +16,14 @@ export default function CandidateDetail({ candidate, onClose, onEdit }) {
 
   return (
     <Modal title={`${candidate.firstName} ${candidate.lastName}`} onClose={onClose}>
-      <span className={`pill status-${candidate.status}`}>{formatStatus(candidate.status)}</span>
+      <div className="detail-head">
+        <Avatar firstName={candidate.firstName} lastName={candidate.lastName} size={56} />
+        <div>
+          <strong>{candidate.currentTitle || 'No title'}</strong>
+          <div className="muted">{candidate.currentCompany}</div>
+          <span className={`pill status-${candidate.status}`}>{formatStatus(candidate.status)}</span>
+        </div>
+      </div>
 
       <dl className="detail">
         <DetailRow label="Email">{candidate.email}</DetailRow>
@@ -23,7 +31,7 @@ export default function CandidateDetail({ candidate, onClose, onEdit }) {
         <DetailRow label="Title">{candidate.currentTitle}</DetailRow>
         <DetailRow label="Company">{candidate.currentCompany}</DetailRow>
         <DetailRow label="Location">{candidate.location}</DetailRow>
-        <DetailRow label="Experience">{`${candidate.yearsOfExperience} years`}</DetailRow>
+        <DetailRow label="Experience">{`${formatExperience(candidate.yearsOfExperience)}`}</DetailRow>
         <DetailRow label="Expected salary">{hasSalary && formatNumber(candidate.expectedSalary)}</DetailRow>
         <DetailRow label="Skills">
           {candidate.skills.length > 0 && candidate.skills.map((skill) => <span key={skill} className="tag">{skill}</span>)}

@@ -1,6 +1,8 @@
-import { formatDate, formatStatus } from '../../utils/formatters.js';
+import { formatDate, formatExperience, formatStatus } from '../../utils/formatters.js';
+import Avatar from '../common/Avatar.jsx';
+import Icon from '../common/Icon.jsx';
 
-const MAX_SKILLS_SHOWN = 3;
+const MAX_SKILLS_SHOWN = 2;
 
 // `sortKey` is the API field to sort by; columns without one cannot be sorted
 const COLUMNS = [
@@ -37,24 +39,35 @@ function CandidateRow({ candidate, onView, onEdit, onDelete }) {
   return (
     <tr>
       <td>
-        <button className="name" onClick={() => onView(candidate)}>{fullName}</button>
-        <div className="muted">{candidate.email}</div>
+        <div className="person">
+          <Avatar firstName={candidate.firstName} lastName={candidate.lastName} />
+          <div>
+            <button className="name" onClick={() => onView(candidate)}>{fullName}</button>
+            <div className="muted">{candidate.email}</div>
+          </div>
+        </div>
       </td>
       <td>
         <div>{candidate.currentTitle || '—'}</div>
         <div className="muted">{candidate.currentCompany}</div>
       </td>
-      <td>{candidate.location || '—'}</td>
-      <td>{candidate.yearsOfExperience} yrs</td>
+      <td>
+        {candidate.location ? <span className="with-icon"><Icon name="pin" size={14} />{candidate.location}</span> : '—'}
+      </td>
+      <td>{formatExperience(candidate.yearsOfExperience)}</td>
       <td><span className={`pill status-${candidate.status}`}>{formatStatus(candidate.status)}</span></td>
       <td className="skills">
         {candidate.skills.slice(0, MAX_SKILLS_SHOWN).map((skill) => <span key={skill} className="tag">{skill}</span>)}
         {hiddenSkillCount > 0 && <span className="tag more">+{hiddenSkillCount}</span>}
       </td>
-      <td className="muted">{formatDate(candidate.createdAt)}</td>
+      <td className="muted" title={new Date(candidate.createdAt).toLocaleString()}>{formatDate(candidate.createdAt)}</td>
       <td className="actions">
-        <button className="btn small" onClick={() => onEdit(candidate)} aria-label={`Edit ${fullName}`}>Edit</button>
-        <button className="btn small danger" onClick={() => onDelete(candidate)} aria-label={`Delete ${fullName}`}>Delete</button>
+        <button className="icon-btn" onClick={() => onEdit(candidate)} aria-label={`Edit ${fullName}`} title="Edit">
+          <Icon name="edit" size={16} />
+        </button>
+        <button className="icon-btn danger" onClick={() => onDelete(candidate)} aria-label={`Delete ${fullName}`} title="Delete">
+          <Icon name="trash" size={16} />
+        </button>
       </td>
     </tr>
   );

@@ -131,6 +131,16 @@ class CandidateApiIntegrationTest {
         mvc.perform(delete("/api/v1/candidates/" + id)).andExpect(status().isNotFound());
     }
 
+    @Test
+    void statsReturnsTotalAndCountPerStatus() throws Exception {
+        seed(); // INTERVIEW, NEW, OFFER, REJECTED - one each
+        mvc.perform(get("/api/v1/candidates/stats")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(4))
+                .andExpect(jsonPath("$.byStatus.INTERVIEW").value(1))
+                .andExpect(jsonPath("$.byStatus.HIRED").value(0));
+        mvc.perform(get("/api/v1/candidates/stats")).andExpect(jsonPath("$.byStatus", aMapWithSize(6)));
+    }
+
     // ---------- Validation & errors ----------
 
     @Test

@@ -12,7 +12,7 @@
 | Debugging | AI diagnosed build/test failures from the actual error output (below). |
 
 ## How the output was validated
-* Everything was **compiled and run**, not just read: `mvn test` (37 tests) against a real PostgreSQL, `npm test` (6), `vite build`.
+* Everything was **compiled and run**, not just read: `mvn test` (39 tests) against a real PostgreSQL, `npm test` (16), Playwright (23 browser tests against the Docker stack), `vite build`.
 * The API was exercised with `curl` against the running app + a seeded database; the UI was served and proxied to the API.
 * Tests assert behaviour I could reason about independently (e.g. ALL vs ANY skills on a 4-row dataset where I can count the answer by hand).
 * Used real PostgreSQL rather than H2 so migrations, constraints, `LIKE … ESCAPE` and indexes are actually exercised.
@@ -22,7 +22,7 @@
   `delete(T)` and `delete(Specification)` → renamed / typed the matcher.
 * **Integration-test database**: first attempt (Testcontainers 1.20) could not talk to the installed Docker Engine 29. A second attempt (embedded
   PostgreSQL binary) failed on Apple-silicon. Final fix: keep Testcontainers (the more standard choice) and bump it to 1.21.4, which supports the newer Docker API.
-* **Ports**: 8080, 8081 and 3000 were already taken on the dev machine (by other Docker projects), so defaults moved to 8090 (API) and
+* **Ports**: 8080, 8081 and 3000 were already taken on the dev machine (by other programs and Docker projects), so defaults moved to 8090 (API) and
   8085 (UI), and every port in `docker-compose.yml` can be overridden.
 * **Docker**: the database moved from a local Homebrew Postgres into a container, following the compose conventions of another project
   on the machine (alpine image, healthcheck, named volume, pgAdmin). Testing the containers found a real bug in the first Dockerfile (the app
@@ -38,6 +38,10 @@
   `127.0.0.1` (fixed in the Vite proxy and the backend default origins) — something unit tests could not see. My first e2e assertions also
   used non-retrying `resolves` checks, which were flaky; they were replaced with `expect.poll`.
 
+* **UI polish**: the first UI was functional but plain. I looked at real screenshots (taken with Playwright) rather than guessing, which showed
+  overflowing date inputs, a clipped action column and "1 yrs"; these were fixed iteratively. The pipeline-overview cards needed a small new
+  `GET /candidates/stats` endpoint, which was added with unit, integration and e2e tests.
+
 ## Where I chose not to follow an AI suggestion (and why)
 * **Node.js backend** – the user suggested it; rejected because the assignment explicitly requires Java.
 * **H2 for tests** – quicker and common, but it would not run the PostgreSQL-specific migration (`pg_trgm`, GIN indexes) or match PG semantics.
@@ -47,5 +51,5 @@
 
 ## Honest notes
 * AI wrote most of the code; I am responsible for being able to explain every part of it. Before submission, re-read
-  `CandidateSpecifications`, `CandidateService` and `ApiExceptionHandler` until you can walk through them without the AI.
+  `CandidateSpecifications`, `CandidateService` and `GlobalExceptionHandler` until you can walk through them without the AI.
 * Edit this file so it reflects your own experience/choices — evaluators ask about *your* process.

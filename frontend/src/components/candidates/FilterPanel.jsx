@@ -1,5 +1,6 @@
 import { CANDIDATE_STATUSES } from '../../constants/candidateStatus.js';
 import { formatStatus } from '../../utils/formatters.js';
+import Icon from '../common/Icon.jsx';
 
 export default function FilterPanel({ filters, activeFilterCount, onChange, onClear }) {
   const setField = (field, value) => onChange({ ...filters, [field]: value });
@@ -13,7 +14,7 @@ export default function FilterPanel({ filters, activeFilterCount, onChange, onCl
   return (
     <aside className="card filters" aria-label="Filters">
       <div className="filters-head">
-        <h2>Filters {activeFilterCount > 0 && <span className="badge-count">{activeFilterCount}</span>}</h2>
+        <h2><Icon name="filter" size={16} /> Filters {activeFilterCount > 0 && <span className="badge-count">{activeFilterCount}</span>}</h2>
         <button className="link" onClick={onClear} disabled={activeFilterCount === 0}>Clear all</button>
       </div>
 

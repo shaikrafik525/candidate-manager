@@ -5,6 +5,8 @@ export const candidateApi = {
   search: (filters, page, size, sort) =>
     httpRequest(`/candidates?${buildSearchQuery(filters, page, size, sort)}`),
 
+  getStats: () => httpRequest('/candidates/stats'),
+
   getById: (id) => httpRequest(`/candidates/${id}`),
 
   create: (payload) => httpRequest('/candidates', { method: 'POST', body: JSON.stringify(payload) }),
