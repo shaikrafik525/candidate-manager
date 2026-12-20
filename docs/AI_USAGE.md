@@ -22,7 +22,12 @@
   `delete(T)` and `delete(Specification)` → renamed / typed the matcher.
 * **Integration-test database**: first attempt (Testcontainers 1.20) could not talk to the installed Docker Engine 29. A second attempt (embedded
   PostgreSQL binary) failed on Apple-silicon. Final fix: keep Testcontainers (the more standard choice) and bump it to 1.21.4, which supports the newer Docker API.
-* **Ports**: 8080 and 8081 were already taken on the dev machine, so the default port was moved to 8090.
+* **Ports**: 8080, 8081 and 3000 were already taken on the dev machine (by other Docker projects), so defaults moved to 8090 (API) and
+  8085 (UI), and every port in `docker-compose.yml` can be overridden.
+* **Docker**: the database moved from a local Homebrew Postgres into a container, following the compose conventions of another project
+  on the machine (alpine image, healthcheck, named volume, pgAdmin). Testing the containers found a real bug in the first Dockerfile (the app
+  listened on 8090 inside the container while nginx expected 8080); fixed with `ENV PORT=8080`. The e2e suite was also run against the Docker
+  stack, which showed one test leaking data (cleanup only ran when a fixture was requested) — now an automatic fixture.
 * Added behaviours the first draft did not have: stable pagination tie-breaker, sort whitelist, escaping of LIKE wildcards,
   race-safe duplicate-email handling, never logging PII.
 

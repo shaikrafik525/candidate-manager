@@ -2,7 +2,7 @@ spring:
   application:
     name: candidate-manager
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/candidatesdb}
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/candidatesdb}
     username: ${DB_USER:candidates}
     password: ${DB_PASSWORD:candidates}
     hikari:

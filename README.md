@@ -1,7 +1,7 @@
 # Candidate Manager
 
 Create, view, update, delete, search and filter candidates. **Java 21 / Spring Boot** REST API, **PostgreSQL**
-persistence (Flyway migrations), **React** UI.
+persistence (Flyway migrations), **React** UI, all runnable with Docker Compose.
 
 ```
 backend/   Spring Boot API (Maven)
@@ -10,38 +10,45 @@ frontend/  React + Vite UI
   src/api  src/hooks  src/utils  src/constants  src/components/{common,candidates}  src/pages
   e2e/     Playwright end-to-end tests
 docs/      DESIGN.md, AI_USAGE.md      scripts/  seed.sh (sample data)
+docker-compose.yml  (db + api + ui + pgAdmin)   pgadmin/  (pre-registered DB connection)
 ```
 
-## Prerequisites
-Java 21+, Maven 3.9+, Node 18+, PostgreSQL 14+ (or Docker).
-
-## Run it
-
-**1. Database** (pick one)
+## Quick start (only Docker required)
 ```bash
-docker compose up -d db                      # easiest (set PG_PORT=5433 if 5432 is busy)
-# or, with a local PostgreSQL:
-psql -d postgres -c "CREATE ROLE candidates LOGIN PASSWORD 'candidates'" \
-                 -c "CREATE DATABASE candidatesdb OWNER candidates"
+docker compose up -d --build                    # PostgreSQL + API + UI (first build takes a few minutes)
+docker compose --profile seed run --rm seed     # optional: load 8 sample candidates
 ```
-Tables are created automatically on startup by Flyway. Override the connection with
-`DB_URL`, `DB_USER`, `DB_PASSWORD` (defaults: `jdbc:postgresql://localhost:5432/candidatesdb`, `candidates`, `candidates`).
+| What | URL |
+|---|---|
+| **App (UI)** | http://localhost:8085 |
+| API / Swagger UI | http://localhost:8090 / http://localhost:8090/swagger-ui.html |
+| pgAdmin (browse the DB) | http://localhost:8082 &nbsp;(login `admin@admin.com` / `admin`, server "Candidate Manager DB" is pre-registered; password `candidates`) |
+| PostgreSQL | `localhost:5434`, db `candidatesdb`, user/password `candidates` |
 
-**2. Backend** → http://localhost:8090
-```bash
-cd backend && mvn spring-boot:run            # change port with PORT=...
-```
-Swagger UI: http://localhost:8090/swagger-ui.html · Health: `/actuator/health`
+* Data lives in the Docker volume `candidate-manager_pgdata`: it survives `docker compose stop/down/restart`.
+  `docker compose down -v` deletes it. Tables are created automatically (Flyway) on first start.
+* A port already in use? Change it: `UI_PORT=4000 API_PORT=9000 docker compose up -d --build`
+  (DB port: edit `5434` in `docker-compose.yml`).
+* Look at the data from a terminal: `docker exec candidates_postgres psql -U candidates -d candidatesdb -c "select * from candidates"`
 
-**3. Sample data (optional)**
+## Developing without Docker for the app (hot reload)
+Prerequisites: Java 21+, Maven 3.9+, Node 18+, Docker (for the database only).
 ```bash
-./scripts/seed.sh
+docker compose up -d postgres pgadmin            # just the database
+cd backend  && mvn spring-boot:run               # API on :8090  (stop the `backend` container first if it is running)
+cd frontend && npm install && npm run dev        # UI on http://localhost:5173, proxies /api to :8090
+./scripts/seed.sh                                # optional sample data
 ```
+To use your own PostgreSQL instead, set `DB_URL`, `DB_USER`, `DB_PASSWORD`
+(default: `jdbc:postgresql://localhost:5434/candidatesdb`, `candidates`, `candidates`).
 
-**4. Frontend** → http://localhost:5173
-```bash
-cd frontend && npm install && npm run dev    # API_URL=http://host:port if the backend is elsewhere
-```
+## Troubleshooting
+| Symptom | Fix |
+|---|---|
+| `port is already allocated / address already in use` | Pick other ports (see above) or stop the program using it (`lsof -nP -iTCP:<port> -sTCP:LISTEN`). |
+| UI loads but shows "Cannot reach the server" | `docker compose ps` — is `candidates_backend` up? `docker logs candidates_backend`. |
+| Backend cannot connect to the database | Wait for the `postgres` container to be `healthy`; `docker compose ps`. |
+| Want a clean slate | `docker compose down -v && docker compose up -d --build` |
 
 ## Tests
 ```bash
@@ -50,8 +57,9 @@ cd frontend && npm test              # 16 unit/component tests (Vitest + Testing
 cd frontend && npx playwright install chromium   # once
 cd frontend && npm run test:e2e      # 21 end-to-end tests: real browser -> UI -> API -> PostgreSQL
 ```
-The e2e run needs PostgreSQL running (see step 1). It starts the backend and the UI itself if they are not already
-running, creates its own uniquely-tagged candidates, and deletes them afterwards, so your data is left alone.
+The e2e run needs the database (`docker compose up -d postgres`). It starts the backend and the UI itself if they are not already
+running (or test the Docker stack: `E2E_BASE_URL=http://localhost:8085 npm run test:e2e`). Every test creates its own
+uniquely-tagged candidates and deletes them afterwards, so your data is left alone.
 It covers create / view / edit / delete, validation and duplicate-email errors, concurrent-edit conflict, search,
 every filter, sorting, paging, the empty state and a backend-down error with retry.
 

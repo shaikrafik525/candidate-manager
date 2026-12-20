@@ -30,7 +30,8 @@ export function buildCandidate(tag, firstName, overrides = {}) {
  * Extends Playwright's `test` with:
  *  - tag:             unique value for this test
  *  - createCandidate: creates a candidate through the API (fast set-up)
- * After each test every candidate carrying the tag is deleted, whether it was made by the API or the UI.
+ *  - deleteTagged:    runs automatically after EVERY test and deletes all candidates carrying the tag,
+ *                     whether they were made through the API or through the UI
  */
 export const test = base.extend({
   tag: async ({}, use) => {
@@ -44,12 +45,18 @@ export const test = base.extend({
       return response.json();
     };
     await use(create);
-
-    const found = await request.get(`${CANDIDATES_URL}?q=${tag}&size=100`);
-    for (const candidate of (await found.json()).content) {
-      await request.delete(`${CANDIDATES_URL}/${candidate.id}`);
-    }
   },
+
+  deleteTagged: [
+    async ({ request, tag }, use) => {
+      await use();
+      const found = await request.get(`${CANDIDATES_URL}?q=${tag}&size=100`);
+      for (const candidate of (await found.json()).content) {
+        await request.delete(`${CANDIDATES_URL}/${candidate.id}`);
+      }
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
